@@ -122,3 +122,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
   .card{padding:15px}
 }
 @media print{ .topbar,.card,.banner{box-shadow:none} }
+
+.check{display:flex;gap:10px;align-items:center;margin:12px 0 4px;font-weight:600;cursor:pointer}
+.check input{width:18px;height:18px}
