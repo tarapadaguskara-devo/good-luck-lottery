@@ -65,17 +65,24 @@
   </section>
 
   <section class="card" id="step3">
-    <h2><span class="step">3</span>Daily ChatGPT Design Prompt</h2>
+    <h2><span class="step">3</span>Daily AI Design Prompt (Gemini / ChatGPT)</h2>
+    <div class="grid two">
+      <label class="radio"><input type="radio" name="tool" value="gemini" checked>
+        <span><b>Gemini</b><small>Gemini Pro দিয়ে ছবি বানালে এটি বাছুন</small></span></label>
+      <label class="radio"><input type="radio" name="tool" value="chatgpt">
+        <span><b>ChatGPT</b><small>ChatGPT-তে ছবি তৈরি চালু থাকলে</small></span></label>
+    </div>
     <p class="hint" id="promptHelp"></p>
-    <p class="hint">এই Prompt-এ ChatGPT-কে GLC Gold Emblem নিজে তৈরি করতে বলা আছে। কোনো Logo বা Reference Image Upload করতে হবে না।</p>
+    <p class="hint">এই Prompt-এ GLC Gold Emblem নিজে তৈরি করতে বলা আছে। কোনো Logo বা Reference Image Upload করতে হবে না।</p>
     <label for="promptText">Selected Mode Prompt</label>
     <textarea id="promptText" readonly spellcheck="false"></textarea>
     <div class="row">
       <button type="button" class="btn secondary" id="copyPrompt">Copy Selected Prompt</button>
-      <button type="button" class="btn primary" id="openChatGPT">Copy Prompt &amp; Open ChatGPT</button>
+      <button type="button" class="btn primary" id="openTool">Copy Prompt &amp; Open Gemini</button>
     </div>
     <p id="copyMsg" class="status" role="status"></p>
-    <p class="hint">Copy না হলে পুরো Prompt আপনা-আপনি Select হবে — তখন <b>Ctrl + C</b> চাপুন। ChatGPT-তে <b>Ctrl + V</b> দিয়ে Paste করুন। তৈরি PNG Download করে নিচের ধাপে Upload করুন।</p>
+    <p class="hint">Copy না হলে পুরো Prompt আপনা-আপনি Select হবে — তখন <b>Ctrl + C</b> চাপুন, তারপর <b>Ctrl + V</b> দিয়ে Paste করুন। তৈরি ছবি Download করে নিচের ধাপে Upload করুন।</p>
+    <p class="hint" id="geminiTip">💡 Gemini-তে ছবির কোণে ✦ চিহ্ন (Watermark) আসলে: Gemini → Settings → <b>Media watermark</b> Off করুন (শুধু নতুন ছবিতে কাজ করবে; আগের Download-করা ছবিতে থাকবে)। অ্যাপ ছবিটি এলাকার মাপে নিজেই টেনে বসাবে, তাই Gemini ঠিক মাপ না দিলেও সমস্যা নেই।</p>
   </section>
 
   <section class="card" id="step4">
@@ -90,6 +97,8 @@
       <input id="halfAd" type="file" accept="image/png,image/jpeg,image/webp">
       <div id="halfAdInfo" class="infobox hidden"></div>
     </div>
+    <label class="check"><input type="checkbox" id="keepProportion"> অনুপাত ঠিক রাখুন (ছবি টানা হবে না; পাশে ফাঁক থাকতে পারে)</label>
+    <p class="hint">ডিফল্টে ছবি Ad-এর জায়গা পুরো ভরাট করে টেনে বসে — Lottery Result-এ মানুষের মুখ নেই, তাই সামান্য টানলে সমস্যা হয় না।</p>
   </section>
 
   <section class="card hidden" id="step5">
@@ -106,7 +115,9 @@
 
   <section class="card" id="step6">
     <h2><span class="step">6</span>Replacement Area (PDF-এ Ad-এর জায়গা)</h2>
-    <p class="hint">নিচের মানগুলো আপনার Result PDF মেপে আগে থেকেই সেট করা আছে (পুরোনো Sikkim Ad + CROREPATIS পটি, 5th Prize-এর নীল লাইনের ঠিক ওপর পর্যন্ত)। সাধারণত বদলানোর দরকার নেই।</p>
+    <p class="hint">PDF Upload করলেই অ্যাপ পৃষ্ঠা দেখে পুরোনো Ad-এর জায়গা <b>নিজে মেপে</b> নেয় (নিচে ও দুই পাশের ফ্রেম, ওপরের ফাঁক দেখে)। কোম্পানি পৃষ্ঠার মাপ বদলালেও কাজ করবে। সাধারণত নিচের মান বদলানোর দরকার নেই।</p>
+    <label class="check"><input type="checkbox" id="autoDetect" checked> PDF Upload হলে Ad-এর জায়গা নিজে মাপো (Auto-detect)</label>
+    <p id="detectMsg" class="status" role="status"></p>
     <div class="grid four">
       <div><label for="xPos">Left (%)</label><input id="xPos" type="number" step="0.01" min="0" max="100"></div>
       <div><label for="yPos">Top (%)</label><input id="yPos" type="number" step="0.01" min="0" max="100"></div>
@@ -114,6 +125,7 @@
       <div><label for="hPos">Height (%)</label><input id="hPos" type="number" step="0.01" min="1" max="100"></div>
     </div>
     <div class="row">
+      <button type="button" class="btn secondary" id="redetect">Re-detect from PDF</button>
       <button type="button" class="btn secondary" id="saveArea">Save these settings</button>
       <button type="button" class="btn ghost" id="resetArea">Reset to calibrated values</button>
     </div>
@@ -147,7 +159,7 @@
   </section>
 
   <footer>All PDF and image processing happens inside this browser. Your files are not uploaded to any server.<br>
-    Needs internet only for: opening ChatGPT and loading this page the first time.</footer>
+    Needs internet only for: opening Gemini / ChatGPT and loading this page the first time.</footer>
 </main>
 
 <script src="lib/pdf-lib.min.js"></script>
@@ -160,6 +172,7 @@
 <script src="js/ads.js"></script>
 <script src="js/panel.js"></script>
 <script src="js/pdf-engine.js"></script>
+<script src="js/detect.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
