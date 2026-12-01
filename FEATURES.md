@@ -1,4 +1,4 @@
-# FEATURES.md — বাস্তবায়িত Feature-এর তালিকা (v1.0.0)
+# FEATURES.md — বাস্তবায়িত Feature-এর তালিকা (v1.1.0)
 
 ভবিষ্যতে কোড বদলানোর সময় এই তালিকা মিলিয়ে দেখুন, যাতে আগের কোনো Feature হারিয়ে না যায়।
 (Claude-কে নতুন কাজ দেওয়ার সময় এই ফাইল ও সব `js/` ফাইল একসঙ্গে দিন।)
@@ -29,7 +29,10 @@
 - [x] Normal (Full Ad) / Special Prize (Half Ad + Winner Panel)
 - [x] Mode বদলালেই Prompt, Upload বাক্স ও Prize অংশ বদলায়; ধাপের নম্বর আপনা-আপনি ঠিক হয়
 
-## ধাপ ৩ — ChatGPT Prompt (`js/prompts.js`)
+## ধাপ ৩ — Gemini / ChatGPT Prompt (`js/prompts.js`)
+- [x] (v1.1) Tool বাছাই: Gemini (ডিফল্ট) / ChatGPT; পছন্দ LocalStorage-এ মনে থাকে; বোতামের নাম ও খোলা ঠিকানা সেই অনুযায়ী
+- [x] (v1.1) Gemini Prompt-এ আগে বসানো নির্দেশ: Image বানাও, aspect ratio 21:9 (Full) / 4:3 (Half), কিনারা পর্যন্ত ভরাট, নিরাপদ মার্জিন, Watermark/মকআপ নয়; "সামান্য টানা হবে" জানানো
+- [x] (v1.1) Gemini ✦ Watermark Off করার টিপ দেখানো
 - [x] দুটি সম্পূর্ণ Prompt (Full ২৩৩৯×৮৭২, Half ১১৬৯×৮৭২); GLC Gold Emblem ChatGPT নিজে বানায়
 - [x] Agency-র তথ্য `config.js` থেকে (একবার বদলালে দুই Prompt-এ বদলায়)
 - [x] Copy Selected Prompt; Copy Prompt & Open ChatGPT (Popup-ব্লক এড়ায়)
@@ -37,7 +40,8 @@
 - [x] Prompt কখনো খালি দেখায় না
 
 ## ধাপ ৪ — Ad ছবি (`js/ads.js`)
-- [x] মাপ/অনুপাত যাচাই: একদম ঠিক / অনুপাত ±৩% হলে আপনা-আপনি ঠিক মাপে / অনেক ভুল হলে সতর্কতা (ছবি বিকৃত হয় না)
+- [x] (v1.1) যেকোনো অনুপাতের ছবি এলাকা পুরো ভরাট করে টেনে (stretch) বসে; টানা ১৫%-এর বেশি হলে সতর্কতা (আটকায় না)
+- [x] (v1.1) "অনুপাত ঠিক রাখুন" টিক: টানা বন্ধ, অনুপাত ঠিক রেখে মাঝখানে বসে
 - [x] কম Resolution ও PNG-ছাড়া ফরম্যাটের সতর্কতা; ছবি নয় এমন ফাইল বাতিল
 
 ## ধাপ ৫ — Special Prize (`js/prizes.js`)
@@ -53,6 +57,8 @@
 - [x] লেখা যতটা সম্ভব বড়; জায়গা কম হলে নিজে ছোট হয়; লেখা কখনো ওপর-নিচ চাপে না
 
 ## ধাপ ৬ — Replacement Area
+- [x] (v1.1) **Auto-detect** (`js/detect.js`): PDF Upload/পৃষ্ঠা বদলালে পৃষ্ঠার ছবি দেখে নীল বার (নিচ), ফাঁকা ব্যাকগ্রাউন্ড সারি (ওপর), দুই পাশের Frame (বাঁ-ডান) মেপে Area বসায়; নিশ্চিত না হলে সংরক্ষিত/ডিফল্ট মান ও স্পষ্ট বার্তা
+- [x] (v1.1) Auto-detect টিক-বাক্স, "Re-detect from PDF" বোতাম; হাতে মান বদলানোও চলে
 - [x] Left/Top/Width/Height (%) — আপনার PDF মেপে ডিফল্ট বসানো (পুরোনো Ad + CROREPATIS পটি)
 - [x] 5th Prize-এর নীল লাইন ও লাল Frame অক্ষত
 - [x] PDF-এর ছবির ওপর লাল ড্যাশ-বক্সে জায়গা দেখা যায়; Preview ছবি ওই বক্সে বসে দেখা যায়
@@ -63,8 +69,10 @@
 - [x] PDF তৈরির Progress; তৈরি PDF আবার খুলে যাচাই; তারপরই "সম্পন্ন" বার্তা
 - [x] Original বনাম Updated পাশাপাশি Preview
 - [x] আউটপুট নাম: `OriginalName_UPDATED.pdf`; "Download again" লিংক
-- [x] ছবি টানা/Crop হয় না; অনুপাত ঠিক রেখে বসে
+- [x] (v1.1) তৈরি ছবি Area-র মাপে পুরো টেনে বসে + বাঁ/ডান/ওপরে ০.০৬ pt বাড়তি (পুরোনো Ad-এর কিনারা ঢাকতে); নিচে নয়, নীল বার অক্ষত
+- [x] "অনুপাত ঠিক রাখুন" টিক দিলে PDF-এও টানা হয় না
 
-## পরীক্ষিত (Headless Chrome, ২৭টি স্বয়ংক্রিয় Test)
+## পরীক্ষিত (Headless Chrome, ৪০+ স্বয়ংক্রিয় Test)
+(v1.1) নিজে-মাপা: নমুনা PDF ও কৃত্রিমভাবে সরানো/স্কেল-করা ৪টি PDF-এ ≤০.২৫ pt ভুল; বাইরে অপরিবর্তিত, নীল বার অক্ষত, Frame প্রায় অক্ষত।
 Activation, Mode, দুই Prompt, Copy (ও ব্যর্থ-Copy fallback), ১/২/৩ Prize, হিসাব, Ad যাচাই, PDF Upload, Area, Preview,
 PDF তৈরি (এলাকার বাইরে এক পিক্সেলও বদলায়নি; 5th Prize লাইন হুবহু একই), Original অপরিবর্তিত, বহু-পৃষ্ঠা, Refresh-এ Activation, Deactivate।

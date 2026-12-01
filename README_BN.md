@@ -10,7 +10,8 @@ GOOD LUCK LOTTERY AGENCY-র জন্য ব্রাউজার-ভিত্�
 index.html             ← অ্যাপের মূল পেজ
 css/style.css          ← চেহারা (রং, বোতাম)
 js/config.js           ← ✅ Agency-র নাম, ফোন, ঠিকানা, Area-র মাপ (বদলাতে হলে শুধু এখানে)
-js/prompts.js          ← দুটি ChatGPT Prompt
+js/prompts.js          ← Gemini ও ChatGPT-র জন্য Prompt (Full ও Half)
+js/detect.js           ← (নতুন v1.1) PDF দেখে পুরোনো Ad-এর জায়গা নিজে মাপে
 js/activation.js       ← Activation
 js/prizes.js           ← Prize Card ও হিসাব
 js/ads.js              ← Ad ছবি যাচাই
@@ -33,13 +34,15 @@ README_BN.md           ← এই গাইড
 
 1. **ধাপ ১:** Download করা Original Result PDF বাছুন।
 2. **ধাপ ২:** Mode বাছুন — Normal (শুধু Counter-এর Ad) অথবা Special Prize (Prize উঠলে)।
-3. **ধাপ ৩:** "Copy Prompt & Open ChatGPT" চাপুন → ChatGPT-তে `Ctrl + V` → ChatGPT Ad বানাবে → PNG Download করুন।
+3. **ধাপ ৩:** ওপরে **Gemini** (ডিফল্ট) বা **ChatGPT** বাছুন → "Copy Prompt & Open Gemini" চাপুন → Gemini-তে `Ctrl + V` → Ad বানিয়ে ছবি Download করুন। (পছন্দ মনে থাকে।)
 4. **ধাপ ৪:** সেই PNG Upload করুন। সবুজ ✓ এলে ঠিক আছে; হলুদ ⚠ এলে বার্তাটি পড়ুন।
 5. **ধাপ ৫ (শুধু Special Prize):** কয়টি Prize, নাম (MORNING / DAY / EVENING), Ticket No., Sem ও টাকা লিখুন। Total আপনা-আপনি দেখাবে।
-6. **ধাপ ৬:** সাধারণত কিছু করার দরকার নেই (জায়গা আগেই সেট করা)। PDF-এর ছবিতে লাল ড্যাশ-বক্স দেখে নিন।
+6. **ধাপ ৬:** PDF Upload করার সাথে সাথে অ্যাপ **নিজে পৃষ্ঠা মেপে** Ad-এর জায়গা বের করে (সবুজ ✓ বার্তা + Left/Top/Width/Height)। শুধু PDF-এর ছবিতে লাল ড্যাশ-বক্সটি পুরোনো Ad-এর ওপর ঠিক বসেছে কি না দেখে নিন। মাপা না গেলে হলুদ/লাল বার্তা আসে, তখন মান নিজে ঠিক করুন।
 7. **ধাপ ৭:** আগে "Generate Advertisement Preview" দিয়ে দেখুন। ঠিক থাকলে "Generate & Download New PDF" চাপুন। `..._UPDATED.pdf` Download হবে। Original ফাইল বদলায় না।
 
-**ChatGPT-র ছবির মাপ:** ChatGPT সবসময় ঠিক ২৩৩৯×৮৭২ (Full) বা ১১৬৯×৮৭২ (Half) দেয় না। অনুপাত প্রায় ঠিক থাকলে অ্যাপ নিজে মাপ ঠিক করে নেয়। অনেক আলাদা হলে হলুদ সতর্কতা দেখাবে — তখন ChatGPT-কে বলুন "exact size ২৩৩৯×৮৭২ pixels-এ আবার বানাও।"
+**ছবির মাপ ও টানা (Stretch):** Gemini বা ChatGPT সবসময় ঠিক ২৩৩৯×৮৭২ (Full) বা ১১৬৯×৮৭২ (Half) দেয় না — Gemini তো নির্দিষ্ট pixel দিতেই পারে না। তাই অ্যাপ এখন ছবিটিকে Ad-এর জায়গা (যা PDF থেকে নিজে মাপা হয়েছে) পুরো ভরাট করে **টেনে বসায়**। Lottery Result-এ মানুষের মুখ নেই, তাই সামান্য টানলে সমস্যা হয় না। ছবি প্রায় ১৫%-এর বেশি টানতে হলে হলুদ সতর্কতা আসে; তখন Preview দেখুন। টানতে না চাইলে ধাপ ৪-এর "অনুপাত ঠিক রাখুন" টিক দিন (তখন পাশে ফাঁক থাকতে পারে)।
+
+**Gemini-র ✦ Watermark:** Gemini-তে Settings → **Media watermark** Off করুন। এটি শুধু নতুন বানানো ছবিতে কাজ করে; আগে Download করা ছবির ✦ চিহ্ন Prompt দিয়ে সরানো যায় না। কিছু দেশে/অ্যাকাউন্টে Off করার অপশন নাও থাকতে পারে।
 
 ---
 
@@ -86,12 +89,13 @@ Key আপনাকে Chat-এ আলাদাভাবে দেওয়া �
 
 ## ৬. Chrome-এ পরীক্ষার তালিকা (Deploy-এর পর নিজে একবার করুন)
 
-আমি Sandbox-এ Headless Chrome দিয়ে ২৭টি স্বয়ংক্রিয় Test চালিয়েছি (সব পাস)। কিন্তু আপনার আসল Windows ও ChatGPT-র সঙ্গে নিচের কয়েকটি নিজে দেখে নিন:
+আমি Sandbox-এ Headless Chrome দিয়ে ৪০টির বেশি স্বয়ংক্রিয় Test চালিয়েছি (সব পাস) — যার মধ্যে আপনার নমুনা PDF ছাড়াও পৃষ্ঠার মাপ/অবস্থান কৃত্রিমভাবে বদলানো ৪টি PDF-এ নিজে-মাপা যাচাই আছে। কিন্তু আপনার আসল Windows ও ChatGPT-র সঙ্গে নিচের কয়েকটি নিজে দেখে নিন:
 
 - [ ] Activation Key দিলে অ্যাপ খুলছে; Refresh (F5) করলে আবার Key চাইছে না
 - [ ] Normal Mode-এ Full Prompt, Special Mode-এ Half Prompt দেখাচ্ছে (৮৭২ লেখা আছে)
 - [ ] **Copy Selected Prompt** চেপে Notepad-এ `Ctrl + V` করলে সম্পূর্ণ Prompt আসছে
-- [ ] **Copy Prompt & Open ChatGPT** চাপলে নতুন Tab-এ ChatGPT খুলছে এবং `Ctrl + V` কাজ করছে
+- [ ] **Copy Prompt & Open Gemini** চাপলে নতুন Tab-এ Gemini খুলছে এবং `Ctrl + V` কাজ করছে
+- [ ] **আজকের আসল PDF Upload করলে** ধাপ ৬-এর লাল বক্স পুরোনো Ad-এর ঠিক ওপর বসছে এবং তৈরি PDF-এ নিচে/পাশে পুরোনো Ad-এর টুকরো দেখা যাচ্ছে না
 - [ ] আজকের একটি Original PDF দিয়ে Normal Mode-এ নতুন PDF বানিয়ে খুলে দেখলাম: Ad সঠিক জায়গায়, 5th Prize-এর নীল লাইন দেখা যাচ্ছে
 - [ ] Special Mode-এ ১, ২, ৩ Prize দিয়ে Preview দেখলাম — লেখা পরিষ্কার, ওপর-নিচ চাপছে না
 - [ ] তৈরি PDF **Print করে** (বা Print Preview-তে ১০০% জুম করে) লেখা পরিষ্কার পড়া যাচ্ছে
@@ -109,8 +113,9 @@ Key আপনাকে Chat-এ আলাদাভাবে দেওয়া �
 | "Incorrect activation key" | Key ড্যাশসহ হুবহু লিখুন (` GLC-XXXX-XXXX-XXXX-XXXX `)। ৫ বার ভুল হলে ৩০ সেকেন্ড অপেক্ষা |
 | বারবার Key চাইছে | Chrome-এ "Cookies and site data" মুছলে বা Incognito Window-তে এমন হয়। সাধারণ Window ব্যবহার করুন |
 | Copy কাজ করছে না | Prompt আপনা-আপনি Select হবে; `Ctrl + C` চাপুন |
-| ChatGPT খুলছে না | Chrome-এর ঠিকানা-বারের ডানে "Popup blocked" আইকনে ক্লিক করে অনুমতি দিন; অথবা নিজে chatgpt.com খুলুন (Prompt Copy হয়ে থাকবে) |
-| Ad-এর মাপ নিয়ে হলুদ সতর্কতা | ChatGPT-কে "exact ২৩৩৯×৮৭২ px" বলে আবার বানাতে বলুন |
+| Gemini/ChatGPT খুলছে না | Chrome-এর ঠিকানা-বারের ডানে "Popup blocked" আইকনে ক্লিক করে অনুমতি দিন; অথবা নিজে gemini.google.com / chatgpt.com খুলুন (Prompt Copy হয়ে থাকবে) |
+| "Ad-এর জায়গা নিজে মাপা যায়নি" | PDF-এর নকশা বড়ভাবে বদলেছে। ধাপ ৬-এর ছবি দেখে Left/Top/Width/Height হাতে ঠিক করুন, তারপর Save চাপুন। ঠিক করা মান পরের বারের ফল-ব্যাক হিসেবে থাকবে |
+| Ad-এর মাপ নিয়ে হলুদ সতর্কতা | ছবি বেশি টানতে হচ্ছে। Preview-তে লোগো বেশি চ্যাপ্টা লাগলে Gemini-কে আবার বানাতে বলুন (Prompt-এ 21:9 / 4:3 বলা আছে) বা "অনুপাত ঠিক রাখুন" টিক দিন |
 | Ad পুরোনো Ad পুরো ঢাকছে না / নীল লাইনে লাগছে | ধাপ ৬-এ **Reset to calibrated values** চাপুন |
 | Winner Panel-এ বাংলা লেখা ঠিক দেখাচ্ছে না | `fonts/` ফোল্ডার Upload হয়েছে কি না দেখুন; ওপরে হলুদ Banner আসবে |
 | "PDF পড়া যাচ্ছে না" | PDF নষ্ট বা Password দেওয়া। Original আবার Download করুন |
@@ -137,7 +142,7 @@ Key আপনাকে Chat-এ আলাদাভাবে দেওয়া �
 
 - আপনার PDF, ছবি ও Prize-এর তথ্য **কোনো Server-এ যায় না**; সব কাজ এই Browser-এর ভেতরে।
 - Browser-এ শুধু এগুলো সংরক্ষিত হয়: Activation, Device ID, ধাপ ৬-এর Area সেটিং। কোনো PDF/ছবি সংরক্ষিত হয় না।
-- **Internet লাগে:** প্রথমবার সাইট খুলতে (GitHub Pages থেকে) এবং ChatGPT খুলতে। PDF তৈরিতে আলাদা Internet লাগে না (লাইব্রেরি ও ফন্ট সাইটের ভেতরেই আছে)।
+- **Internet লাগে:** প্রথমবার সাইট খুলতে (GitHub Pages থেকে) এবং Gemini/ChatGPT খুলতে। PDF তৈরিতে আলাদা Internet লাগে না (লাইব্রেরি ও ফন্ট সাইটের ভেতরেই আছে)।
 
 ## ১০. ব্যবহৃত Open-source লাইব্রেরি
 
