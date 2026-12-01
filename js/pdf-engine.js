@@ -124,9 +124,10 @@
    * @param {{left,top,width,height}} area
    * @param {HTMLCanvasElement} composite  ২৩৩৯×৮৭২ ছবি
    * @param {(pct:number,label:string)=>void} onProgress
+   * @param {{stretch?:boolean, bleed?:number}} options  stretch (ডিফল্ট true), bleed (pt)
    * @returns {Promise<{bytes:Uint8Array, placement:object}>}
    */
-  async function build(origBytes, pageIndex, area, composite, onProgress) {
+  async function build(origBytes, pageIndex, area, composite, onProgress, options) {
     const progress = onProgress || function () {};
     const err = validateArea(area);
     if (err) throw new Error(err);
@@ -146,13 +147,23 @@
     progress(45, "ছবি PDF-এ বসানো হচ্ছে…");
     const png = await pdfDoc.embedPng(pngBytes);
 
-    // অনুপাত ঠিক রেখে এলাকার মধ্যে বসানো (টানা হয় না)
-    const s = Math.min(r.w / composite.width, r.h / composite.height);
-    const dw = composite.width * s, dh = composite.height * s;
-    const dx = r.x + (r.w - dw) / 2, dy = r.y + (r.h - dh) / 2;
+    // বসানোর নিয়ম: ডিফল্টে এলাকা পুরো ভরাট করে টেনে বসানো (stretch) — Lottery PDF-এ মুখের ছবি নেই, তাই বিকৃতি সমস্যা নয়।
+    // opts.stretch === false হলে অনুপাত ঠিক রেখে মাঝখানে বসে।
+    const opts = Object.assign({ stretch: true, bleed: GLC.CONFIG.bleedPt }, options || {});
+    const b = Math.max(0, Number(opts.bleed) || 0);
+    // সামান্য (≈০.০৬pt) বাইরে বাড়ানো: বাঁ/ডান/ওপরে — যাতে পুরোনো Ad-এর সরু কিনারা উঁকি না দেয়। নিচে নয় (নীল বার অক্ষত)।
+    const fx = Math.max(0, r.x - b), fy = r.y, fw = Math.min(width, r.x + r.w + b) - fx, fh = Math.min(height, r.y + r.h + b) - fy;
+    let dx, dy, dw, dh;
+    if (opts.stretch) {
+      dx = fx; dy = fy; dw = fw; dh = fh;
+    } else {
+      const s = Math.min(r.w / composite.width, r.h / composite.height);
+      dw = composite.width * s; dh = composite.height * s;
+      dx = r.x + (r.w - dw) / 2; dy = r.y + (r.h - dh) / 2;
+    }
 
     const c = hexToRgb(GLC.CONFIG.areaFill);
-    page.drawRectangle({ x: r.x, y: r.y, width: r.w, height: r.h, color: PDFLib.rgb(c.r, c.g, c.b), borderWidth: 0 });
+    page.drawRectangle({ x: fx, y: fy, width: fw, height: fh, color: PDFLib.rgb(c.r, c.g, c.b), borderWidth: 0 });
     page.drawImage(png, { x: dx, y: dy, width: dw, height: dh });
 
     progress(70, "নতুন PDF সংরক্ষণ হচ্ছে…");
@@ -163,7 +174,7 @@
     if (check.getPageCount() !== pages.length) throw new Error("যাচাই ব্যর্থ: পৃষ্ঠার সংখ্যা মেলেনি।");
     if (out.length < 1000) throw new Error("যাচাই ব্যর্থ: তৈরি ফাইল অস্বাভাবিক ছোট।");
 
-    return { bytes: out, placement: { x: dx, y: dy, w: dw, h: dh, area: r, page: { width, height } } };
+    return { bytes: out, placement: { x: dx, y: dy, w: dw, h: dh, area: r, page: { width, height }, stretch: !!opts.stretch } };
   }
 
   GLC.Pdf = { load, renderPage, renderBytes, areaToRect, validateArea, build, libsReady };

@@ -6,7 +6,7 @@
 window.GLC = window.GLC || {};
 
 window.GLC.CONFIG = Object.freeze({
-  appVersion: "1.0.0",
+  appVersion: "1.1.0",
 
   /* ---- Agency information (ChatGPT Prompt-এ হুবহু এই তথ্য যাবে) ---- */
   agency: Object.freeze({
@@ -39,6 +39,8 @@ window.GLC.CONFIG = Object.freeze({
     width: 94.1153,
     height: 24.8289
   }),
+  /* PDF-এ বসানোর সময় বাঁ/ডান/ওপরে সামান্য বাড়তি (pt) — পুরোনো Ad-এর সরু কিনারা ঢাকতে */
+  bleedPt: 0.06,
   /* এলাকার পেছনের রং = Result PDF-এর নিজস্ব ব্যাকগ্রাউন্ড */
   areaFill: "#FFF3F3",
   areaStorageKey: "glc_area_v2",
@@ -61,6 +63,13 @@ window.GLC.CONFIG = Object.freeze({
     lockSeconds: 30
   }),
 
-  /* ---- ChatGPT ---- */
+  /* ---- ছবি তৈরির টুল ---- */
+  tools: Object.freeze({
+    gemini: Object.freeze({ label: "Gemini", url: "https://gemini.google.com/app" }),
+    chatgpt: Object.freeze({ label: "ChatGPT", url: "https://chatgpt.com/" })
+  }),
+  defaultTool: "gemini",
+  toolStorageKey: "glc_tool_v1",
+  /* পুরোনো নাম (সামঞ্জস্যের জন্য) */
   chatgptUrl: "https://chatgpt.com/"
 });

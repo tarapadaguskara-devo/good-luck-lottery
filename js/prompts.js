@@ -1,5 +1,5 @@
 /* =====================================================================
-   prompts.js — ChatGPT-এর জন্য দুটি সম্পূর্ণ Design Prompt
+   prompts.js — ChatGPT / Gemini-র জন্য সম্পূর্ণ Design Prompt (v1.1: Gemini সংস্করণ যোগ)
    - Agency-র তথ্য ও মাপ config.js থেকে আসে (একবার লিখলেই দুই Prompt-এ ঠিক থাকে)
    - GLC Gold Emblem ChatGPT নিজে তৈরি করবে; কোনো Reference Image লাগবে না
    ===================================================================== */
@@ -478,13 +478,36 @@ START GENERATING THE ADVERTISEMENT IMMEDIATELY.
 DO NOT ASK THE USER TO UPLOAD A LOGO OR ANY OTHER REFERENCE IMAGE.`;
   }
 
-  /** mode: "normal" | "special" — কখনো খালি লেখা ফেরত দেয় না */
-  function getPrompt(mode) {
+  /* Gemini-র জন্য অতিরিক্ত নির্দেশ (মূল Prompt-এর আগে বসে)।
+     Gemini নির্দিষ্ট pixel মাপ দিতে পারে না — শুধু aspect ratio বাছে; তাই অ্যাপ ছবিটি জায়গা অনুযায়ী টেনে বসায়।
+     সেই কারণে গুরুত্বপূর্ণ লেখা/লোগো মাঝের নিরাপদ অংশে রাখতে বলা হয়। */
+  function geminiNotes(mode) {
+    const c = GLC.CONFIG.canvas;
+    const half = mode === "special";
+    const ar = half ? "4:3" : "21:9";
+    const target = half ? c.halfW + " x " + c.halfH : c.fullW + " x " + c.fullH;
+    return `# IMAGE GENERATION INSTRUCTIONS (READ FIRST)
+
+Generate the advertisement as an IMAGE (not text, not code, not a description). Create exactly ONE image now.
+
+- Output aspect ratio: ${ar} (${half ? "slightly wide landscape" : "ultra-wide landscape banner"}). If you can choose an aspect ratio, choose ${ar}. If you cannot, produce the closest wide landscape ratio.
+- The exact pixel size in the section below is the design target (${target}). The advertisement will later be stretched slightly (by about ${half ? "0-5" : "up to 15"} percent) to exactly fit a printed area, so the design must stay good-looking when stretched a little.
+- Fill the ENTIRE image edge-to-edge with the design. No white margins, no empty bars, no rounded corners, no drop-shadow around the image, no outer frame or mockup, no device or paper mockup.
+- Keep ALL important text, phone numbers, the address and the GLC emblem inside a safe area: at least 4 percent away from every edge. Never let any text touch or be cut at an edge.
+- Do not add any watermark, signature, caption or extra text beyond what is requested.
+- Draw the GLC emblem as a clean, crisp logo; avoid making circles look oval.
+
+`;
+  }
+
+  /** mode: "normal" | "special"; tool: "gemini" | "chatgpt" — কখনো খালি লেখা ফেরত দেয় না */
+  function getPrompt(mode, tool) {
     const cfg = GLC.CONFIG;
-    const text = mode === "special" ? buildHalfPrompt(cfg) : buildFullPrompt(cfg);
+    let text = mode === "special" ? buildHalfPrompt(cfg) : buildFullPrompt(cfg);
+    if (tool === "gemini") text = geminiNotes(mode) + text;
     if (!text || text.length < 500) throw new Error("Prompt তৈরি করা যায়নি।");
     return text;
   }
 
-  GLC.Prompts = { getPrompt, buildFullPrompt, buildHalfPrompt };
+  GLC.Prompts = { getPrompt, buildFullPrompt, buildHalfPrompt, geminiNotes };
 })();

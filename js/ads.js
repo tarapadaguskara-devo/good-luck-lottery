@@ -1,13 +1,16 @@
 /* =====================================================================
-   ads.js — Advertisement ছবি যাচাই ও Canvas-এ বসানো
-   - মাপ ঠিক / অনুপাত ±৩% -> ঠিক মাপে বসানো
-   - অনুপাত অনেক ভুল -> সতর্কতা; ছবি কখনো টেনে বিকৃত করা হয় না (অনুপাত ঠিক রেখে বসে)
+   ads.js — Advertisement ছবি যাচাই ও Canvas-এ বসানো (v1.1)
+   - ডিফল্টে ছবি এলাকা পুরো ভরাট করে টেনে (stretch) বসে — Gemini/ChatGPT যেকোনো মাপের ছবি দিলেও জায়গা ঠিক ভরে।
+   - বেশি বিকৃতি (>১৫%) হলে সতর্কতা দেখায়, কিন্তু আটকায় না।
+   - "অনুপাত ঠিক রাখুন" টিক দিলে ছবি টানা হয় না; পাশে/ওপর-নিচে ফাঁক থাকতে পারে।
    ===================================================================== */
 (function () {
   "use strict";
   const GLC = (window.GLC = window.GLC || {});
   const MAX_BYTES = 40 * 1024 * 1024;
   const OK_TYPES = ["image/png", "image/jpeg", "image/webp"];
+  const options = { keepProportion: false };
+  const WARN_DISTORTION = 0.15;
 
   function expected(kind) {
     const c = GLC.CONFIG.canvas;
@@ -45,8 +48,9 @@
     }
 
     const expRatio = exp.w / exp.h;
-    const diff = Math.abs(iw / ih / expRatio - 1);
-    const tol = GLC.CONFIG.ratioTolerance;
+    const ratio = iw / ih;
+    const diff = Math.abs(ratio / expRatio - 1);          // অনুপাতের তফাত
+    const stretchPct = Math.round(Math.abs(expRatio / ratio - 1) * 100); // টানার পরিমাণ (%)
     const notes = [];
     let fit, level = "ok";
     let message;
@@ -54,13 +58,16 @@
     if (iw === exp.w && ih === exp.h) {
       fit = "exact";
       message = "✓ মাপ একদম ঠিক: " + iw + " × " + ih + " px.";
-    } else if (diff <= tol) {
+    } else if (diff <= GLC.CONFIG.ratioTolerance) {
       fit = "stretch";
-      message = "✓ অনুপাত ঠিক আছে (" + iw + " × " + ih + " px)। আপনা-আপনি " + exp.w + " × " + exp.h + " মাপে বসানো হবে।";
+      message = "✓ অনুপাত প্রায় ঠিক (" + iw + " × " + ih + " px)। আপনা-আপনি " + exp.w + " × " + exp.h + " মাপে বসানো হবে।";
+    } else if (diff <= WARN_DISTORTION) {
+      fit = "stretch";
+      message = "✓ ছবি " + iw + " × " + ih + " px। জায়গা পুরো ভরাট করতে সামান্য টেনে বসানো হবে (প্রায় " + stretchPct + "%) — দেখতে কোনো অসুবিধা হবে না।";
     } else {
-      fit = "contain";
+      fit = "stretch";
       level = "warn";
-      message = "⚠ মাপ মিলছে না: ছবি " + iw + " × " + ih + " px, দরকার " + exp.w + " × " + exp.h + " px (অনুপাত " + (iw / ih).toFixed(2) + " বনাম " + expRatio.toFixed(2) + ")। ছবি বিকৃত করা হবে না; অনুপাত ঠিক রেখে বসানো হবে এবং পাশে ফাঁক থাকতে পারে। ভালো ফলের জন্য সঠিক মাপের ছবি ব্যবহার করুন।";
+      message = "⚠ ছবি " + iw + " × " + ih + " px (অনুপাত " + ratio.toFixed(2) + ", দরকার প্রায় " + expRatio.toFixed(2) + ")। জায়গা ভরাট করতে ছবি প্রায় " + stretchPct + "% টানা হবে। গোল লোগো/লেখা বেশি চ্যাপ্টা বা লম্বা লাগলে Preview দেখুন; দরকারে Gemini-কে আবার বলুন বা 'অনুপাত ঠিক রাখুন' টিক দিন।";
     }
     if (iw < exp.w * 0.7) {
       level = "warn";
@@ -74,7 +81,7 @@
       ok: true,
       level,
       message: [message].concat(notes).join(" "),
-      entry: { file, img, url, kind, nat: { w: iw, h: ih }, fit }
+      entry: { file, img, url, kind, nat: { w: iw, h: ih }, fit, stretchPct }
     };
   }
 
@@ -94,7 +101,7 @@
     ctx.clip();
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    if (entry.fit === "contain") {
+    if (options.keepProportion) {
       ctx.fillStyle = GLC.CONFIG.areaFill;
       ctx.fillRect(x, y, w, h);
       const s = Math.min(w / entry.nat.w, h / entry.nat.h);
@@ -106,5 +113,5 @@
     ctx.restore();
   }
 
-  GLC.Ads = { inspect, release, draw, expected };
+  GLC.Ads = { inspect, release, draw, expected, options };
 })();

@@ -16,6 +16,8 @@
     pdf: null,                // { file, bytes, pageCount, width, height, rotate, pdfjsDoc }
     ads: { full: null, half: null },
     area: Object.assign({}, CFG.defaultArea),
+    tool: CFG.defaultTool,
+    detected: null,
     busy: false,
     outUrl: null,
     tokens: { pdf: 0, full: 0, half: 0 }
@@ -94,7 +96,20 @@
   }
 
   function currentPrompt() {
-    return GLC.Prompts.getPrompt(state.mode);
+    return GLC.Prompts.getPrompt(state.mode, state.tool);
+  }
+
+  function currentTool() {
+    const r = document.querySelector('input[name="tool"]:checked');
+    return r && r.value === "chatgpt" ? "chatgpt" : "gemini";
+  }
+  function updateTool() {
+    state.tool = currentTool();
+    try { localStorage.setItem(CFG.toolStorageKey, state.tool); } catch (e) { /* ignore */ }
+    const t = CFG.tools[state.tool];
+    $("openTool").textContent = "Copy Prompt & Open " + t.label;
+    $("geminiTip").classList.toggle("hidden", state.tool !== "gemini");
+    updateMode();
   }
 
   function updateMode() {
@@ -158,25 +173,27 @@
       "Copy করা যায়নি, তাই সম্পূর্ণ Prompt Select করা হয়েছে। এখন Ctrl + C চাপুন।");
   }
 
-  async function onOpenChatGPT() {
+  async function onOpenTool() {
     let text;
     try { text = currentPrompt(); } catch (e) { showError(e.message); return; }
     $("promptText").value = text;
-    // ১) Click-এর ভেতরেই (কোনো await-এর আগে) Copy শুরু ও ChatGPT Tab খোলা — Popup Block এড়াতে
+    const tool = CFG.tools[state.tool];
+    // ১) Click-এর ভেতরেই (কোনো await-এর আগে) Copy শুরু ও Tab খোলা — Popup Block এড়াতে
     const legacy = legacyCopy();
     const pending = modernCopy(text);
-    const win = window.open(CFG.chatgptUrl, "_blank");
+    const win = window.open(tool.url, "_blank");
     if (win) { try { win.opener = null; } catch (e) { /* ignore */ } }
     const modern = await pending;
     const ok = legacy || modern;
+    const host = tool.url.replace(/^https?:\/\//, "").replace(/\/.*$/, "");
     if (win) {
       finishCopy(ok,
-        "✓ Prompt Copy হয়েছে এবং ChatGPT নতুন Tab-এ খোলা হয়েছে। ChatGPT-তে Ctrl + V চাপুন।",
-        "ChatGPT খোলা হয়েছে, কিন্তু Copy হয়নি। এই পেজে ফিরে Ctrl + C চাপুন (Prompt Select করা আছে), তারপর ChatGPT-তে Ctrl + V করুন।");
+        "✓ Prompt Copy হয়েছে এবং " + tool.label + " নতুন Tab-এ খোলা হয়েছে। " + tool.label + "-এ Ctrl + V চাপুন।",
+        tool.label + " খোলা হয়েছে, কিন্তু Copy হয়নি। এই পেজে ফিরে Ctrl + C চাপুন (Prompt Select করা আছে), তারপর " + tool.label + "-এ Ctrl + V করুন।");
     } else {
       finishCopy(ok,
-        "✓ Prompt Copy হয়েছে। Browser Popup আটকেছে — নতুন Tab-এ chatgpt.com খুলে Ctrl + V চাপুন।",
-        "Popup ও Copy দুটোই আটকেছে। Prompt Select করা আছে — Ctrl + C চাপুন, তারপর chatgpt.com খুলে Ctrl + V করুন।");
+        "✓ Prompt Copy হয়েছে। Browser Popup আটকেছে — নতুন Tab-এ " + host + " খুলে Ctrl + V চাপুন।",
+        "Popup ও Copy দুটোই আটকেছে। Prompt Select করা আছে — Ctrl + C চাপুন, তারপর " + host + " খুলে Ctrl + V করুন।");
     }
   }
 
@@ -242,6 +259,42 @@
     setMsg("areaMsg", "ডিফল্ট (মাপা) মান ফিরিয়ে আনা হয়েছে।", "ok");
   }
 
+  function describeArea(a) {
+    return "Left " + a.left.toFixed(2) + "%, Top " + a.top.toFixed(2) + "%, Width " + a.width.toFixed(2) + "%, Height " + a.height.toFixed(2) + "%";
+  }
+
+  /** PDF-এর পৃষ্ঠা মেপে Ad-এর জায়গা বের করে ঘরগুলোতে বসায়। */
+  async function runDetect(userInitiated) {
+    if (!state.pdf) { setMsg("detectMsg", "আগে PDF Upload করুন।", "bad"); return; }
+    const pn = selectedPageNumber();
+    if (!Number.isFinite(pn)) return;
+    const token = state.tokens.pdf;
+    setMsg("detectMsg", "পৃষ্ঠা মেপে Ad-এর জায়গা বের করা হচ্ছে…");
+    let res;
+    try {
+      res = await GLC.Detect.detectPage(state.pdf.pdfjsDoc, pn, CFG.defaultArea);
+    } catch (e) {
+      res = { ok: false, confidence: "low", area: null, notes: ["মাপার সময় ত্রুটি: " + e.message] };
+    }
+    if (token !== state.tokens.pdf) return;
+    state.detected = res;
+    if (res.ok && res.confidence !== "low") {
+      state.area = res.area;
+      writeAreaInputs(res.area);
+      placeOverlay();
+      const lvl = res.confidence === "high" ? "ok" : "bad";
+      setMsg("detectMsg", (res.confidence === "high" ? "✓ Ad-এর জায়গা নিজে মাপা হয়েছে: " : "⚠ Ad-এর জায়গা আনুমানিক মাপা হয়েছে: ") +
+        describeArea(res.area) + (res.notes.length ? "\n" + res.notes.join("\n") : "") +
+        "\nনিচের ছবিতে লাল-ঘেরা জায়গাটি পুরোনো Ad-এর সাথে মিলছে কি না একবার দেখে নিন।", lvl);
+    } else {
+      // ফল-ব্যাক: সংরক্ষিত বা ডিফল্ট মান থাকবে
+      writeAreaInputs(state.area);
+      placeOverlay();
+      setMsg("detectMsg", "⚠ এই PDF-এ Ad-এর জায়গা নিজে মাপা যায়নি (" + (res.notes[0] || "অজানা কারণ") + ")। আপাতত আগের/ডিফল্ট মান বসানো আছে — নিচের ছবি দেখে মান ঠিক করুন।", "bad");
+    }
+    $("detectMsg").style.whiteSpace = "pre-wrap";
+  }
+
   function selectedPageNumber() {
     if (!state.pdf) return 1;
     const v = Number($("pageNo").value);
@@ -296,6 +349,8 @@
         $("pageRow").classList.remove("hidden");
       }
       await renderAreaPreview();
+      if ($("autoDetect").checked) await runDetect(false);
+      else setMsg("detectMsg", "Auto-detect বন্ধ; নিচের সংরক্ষিত/ডিফল্ট মান ব্যবহার হচ্ছে।");
     } catch (err) {
       if (token !== state.tokens.pdf) return;
       state.pdf = null;
@@ -412,7 +467,7 @@
       const composite = await buildComposite();
       showPreviewCanvas(composite);
 
-      const result = await GLC.Pdf.build(state.pdf.bytes, pn - 1, area, composite, progress);
+      const result = await GLC.Pdf.build(state.pdf.bytes, pn - 1, area, composite, progress, { stretch: !GLC.Ads.options.keepProportion });
 
       const blob = new Blob([result.bytes], { type: "application/pdf" });
       const outName = state.pdf.file.name.replace(/\.pdf$/i, "") + "_UPDATED.pdf";
@@ -466,7 +521,12 @@
     ["xPos", "yPos", "wPos", "hPos"].forEach((id) => $(id).addEventListener("input", onAreaInput));
     $("saveArea").addEventListener("click", onSaveArea);
     $("resetArea").addEventListener("click", onResetArea);
-    $("pageNo").addEventListener("change", () => { renderAreaPreview().catch((e) => showWarn(e.message)); });
+    $("pageNo").addEventListener("change", () => {
+      renderAreaPreview().then(() => ($("autoDetect").checked ? runDetect(false) : null)).catch((e) => showWarn(e.message));
+    });
+    $("redetect").addEventListener("click", () => { runDetect(true).catch((e) => showWarn(e.message)); });
+    $("autoDetect").addEventListener("change", () => { if ($("autoDetect").checked && state.pdf) runDetect(true).catch((e) => showWarn(e.message)); });
+    $("keepProportion").addEventListener("change", () => { GLC.Ads.options.keepProportion = $("keepProportion").checked; });
 
     // Activation
     $("activateBtn").addEventListener("click", onActivate);
@@ -476,7 +536,15 @@
     // Mode, Prompt
     document.querySelectorAll('input[name="mode"]').forEach((r) => r.addEventListener("change", updateMode));
     $("copyPrompt").addEventListener("click", () => { onCopyPrompt().catch((e) => showError(e.message)); });
-    $("openChatGPT").addEventListener("click", () => { onOpenChatGPT().catch((e) => showError(e.message)); });
+    $("openTool").addEventListener("click", () => { onOpenTool().catch((e) => showError(e.message)); });
+    document.querySelectorAll('input[name="tool"]').forEach((r) => r.addEventListener("change", updateTool));
+    try {
+      const st = localStorage.getItem(CFG.toolStorageKey);
+      if (st && CFG.tools[st]) {
+        const r = document.querySelector('input[name="tool"][value="' + st + '"]');
+        if (r) r.checked = true;
+      }
+    } catch (e) { /* ignore */ }
 
     // Uploads
     $("pdfFile").addEventListener("change", (e) => { onPdfChange(e).catch((err) => showError(err.message)); });
@@ -490,7 +558,7 @@
     $("makePreview").addEventListener("click", onPreview);
     $("makePdf").addEventListener("click", onMakePdf);
 
-    updateMode();
+    updateTool();
 
     // ফন্ট আগেই লোড শুরু (Winner Panel-এর জন্য)
     GLC.Panel.loadFonts().then((r) => {
@@ -509,7 +577,7 @@
     if (m) showError("অপ্রত্যাশিত ত্রুটি: " + m);
   });
 
-  GLC.App = { state, init, buildComposite, currentPrompt };
+  GLC.App = { state, init, buildComposite, currentPrompt, runDetect };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
